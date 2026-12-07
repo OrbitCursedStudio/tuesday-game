@@ -72,6 +72,32 @@
     #phone button { border: 0; border-radius: 10px; padding: 12px 16px; font: 800 14px system-ui, sans-serif; cursor: pointer;
                     background: var(--acc); color: #fff; width: 100%; margin-bottom: 8px; }
     #phone a { color: var(--dim); font-size: 13px; }
+
+    /* touch pad (phones and tablets): sends the game's own keys, so the game itself is unchanged */
+    #pad { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+    body.touch #pad { display: block; }
+    #pad .grp { position: absolute; display: grid; gap: 8px; pointer-events: none; }
+    #pad button { pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+                  width: 58px; height: 58px; border-radius: 16px; border: 1px solid #ffffff2a; background: #120e24b8; color: var(--text);
+                  font: 800 15px system-ui, sans-serif; display: flex; align-items: center; justify-content: center; padding: 0; }
+    #pad button.small { width: 50px; height: 34px; border-radius: 10px; font-size: 11px; color: var(--dim); }
+    #pad button.on { background: #c23b3bcc; border-color: #ff8a8a; color: #fff; }
+    #pad button.latched { box-shadow: inset 0 0 0 2px #ffd36b; }
+    #dpad { grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(2, 58px); left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); }
+    #dpad .up { grid-column: 2; grid-row: 1; } #dpad .left { grid-column: 1; grid-row: 2; } #dpad .down { grid-column: 2; grid-row: 2; } #dpad .right { grid-column: 3; grid-row: 2; }
+    #acts { grid-template-columns: repeat(2, 58px); right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); }
+    #menus { grid-auto-flow: column; right: max(10px, env(safe-area-inset-right)); top: calc(env(safe-area-inset-top) + 34px); }
+    #padOff { left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); }
+    /* sideways phones: the pad sits over the game's lower corners, slightly see-through */
+    @media (orientation: landscape) { body.touch #pad button { opacity: .78; } }
+    /* upright phones: the game sits at the top and the pad gets the free space underneath */
+    @media (orientation: portrait) { body.touch #stage { align-items: flex-start; padding-top: 6px; }
+      body.touch #pad button { width: 64px; height: 64px; }
+      body.touch #dpad { grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 64px); bottom: max(70px, env(safe-area-inset-bottom)); }
+      body.touch #acts { grid-template-columns: repeat(2, 64px); bottom: max(70px, env(safe-area-inset-bottom)); }
+      body.touch #menus { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); right: 50%; transform: translateX(50%); }
+      body.touch #pad button.small { width: 56px; height: 38px; }
+      #pad #padOff { display: none; } }
   </style>
 </head>
 <body>
@@ -93,11 +119,32 @@
     </div>
   </div>
   <div id="phone"><div class="box">
-    <h2>Best on a computer</h2>
-    <p>TUESDAY is played with a keyboard. On a phone or tablet, connect a Bluetooth keyboard and turn the screen sideways.</p>
-    <button type="button" id="phoneGo">I have a keyboard</button>
-    <a href="../">← Back to games you can play by touch</a>
+    <h2>Touch controls are on</h2>
+    <p>Use the arrows to walk and pick, <b>E</b> to interact (hold it when asked), <b>OK</b> to confirm and <b>Esc</b> to pause. Tap things in the game to click them. Headphones help. Sideways gives the biggest view.</p>
+    <button type="button" id="phoneGo">Clock in</button>
+    <a href="../">← Back to all games</a>
   </div></div>
+  <div id="pad" aria-hidden="true">
+    <div class="grp" id="dpad">
+      <button type="button" class="up" data-code="ArrowUp" data-key="ArrowUp" data-kc="38">▲</button>
+      <button type="button" class="left" data-code="ArrowLeft" data-key="ArrowLeft" data-kc="37">◀</button>
+      <button type="button" class="down" data-code="ArrowDown" data-key="ArrowDown" data-kc="40">▼</button>
+      <button type="button" class="right" data-code="ArrowRight" data-key="ArrowRight" data-kc="39">▶</button>
+    </div>
+    <div class="grp" id="acts">
+      <button type="button" data-code="ShiftLeft" data-key="Shift" data-kc="16" data-latch="1">RUN</button>
+      <button type="button" data-code="KeyE" data-key="e" data-kc="69">E</button>
+      <button type="button" data-code="ControlLeft" data-key="Control" data-kc="17" data-latch="1">DUCK</button>
+      <button type="button" data-code="Enter" data-key="Enter" data-kc="13">OK</button>
+    </div>
+    <div class="grp" id="menus">
+      <button type="button" class="small" data-code="Escape" data-key="Escape" data-kc="27">Esc</button>
+      <button type="button" class="small" data-code="Tab" data-key="Tab" data-kc="9">Items</button>
+      <button type="button" class="small" data-code="KeyM" data-key="m" data-kc="77">Map</button>
+      <button type="button" class="small" data-code="KeyJ" data-key="j" data-kc="74">Notes</button>
+    </div>
+    <div class="grp" id="padOff"><button type="button" class="small" id="hidePad" style="width:84px">Hide pad</button></div>
+  </div>
 
   <script src="index.js"></script>
   <script>
@@ -138,9 +185,32 @@
     };
     if (!frame.requestFullscreen) fsBtn.style.display = "none";
 
-    // Phones: say up front that the game needs a keyboard or controller.
+    // Phones and tablets: an on-screen pad that presses the game's own keys (the game reads physical key codes).
     var isPhone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && !matchMedia("(pointer: fine)").matches);
-    if (isPhone) {
+    function sendKey(type, b) {
+      var e = new KeyboardEvent(type, { key: b.dataset.key, code: b.dataset.code, bubbles: true, cancelable: true });
+      var kc = Number(b.dataset.kc);
+      try { Object.defineProperty(e, "keyCode", { get: function () { return kc; } }); Object.defineProperty(e, "which", { get: function () { return kc; } }); } catch (x) { /* old browsers */ }
+      canvas.dispatchEvent(e);
+    }
+    function setupPad() {
+      document.body.classList.add("touch");
+      var held = {};
+      Array.prototype.forEach.call(document.querySelectorAll("#pad button[data-code]"), function (b) {
+        var latch = b.dataset.latch === "1";   // RUN and DUCK stay pressed until tapped again (easier than holding two thumbs)
+        function down(e) { e.preventDefault(); canvas.focus({ preventScroll: true });
+          if (latch) { held[b.dataset.code] = !held[b.dataset.code]; b.classList.toggle("latched", held[b.dataset.code]); sendKey(held[b.dataset.code] ? "keydown" : "keyup", b); return; }
+          try { b.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+          b.classList.add("on"); sendKey("keydown", b); }
+        function up(e) { if (latch || !b.classList.contains("on")) return; e.preventDefault(); b.classList.remove("on"); sendKey("keyup", b); }
+        b.addEventListener("pointerdown", down); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
+        b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      });
+      document.getElementById("hidePad").onclick = function () { document.body.classList.remove("touch"); fit(); };
+      fit();
+    }
+    if (isPhone || /[?&]touch\b/.test(location.search)) {
+      setupPad();
       document.getElementById("phone").style.display = "flex";
       document.getElementById("phoneGo").onclick = function () { document.getElementById("phone").style.display = "none"; canvas.focus(); };
     }
