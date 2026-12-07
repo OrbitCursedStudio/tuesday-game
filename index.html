@@ -9,8 +9,8 @@
   <script>
     // Only runs on the studio's own site, never inside another site's frame.
     (function () {
-      var ok = ["drspaeman.github.io", "localhost", "127.0.0.1"];
-      var home = "https://drspaeman.github.io/";
+      var ok = ["orbitcursedstudio.github.io", "localhost", "127.0.0.1"];
+      var home = "https://orbitcursedstudio.github.io/";
       try { if (window.top !== window.self) { window.top.location.href = home; } } catch (e) { location.href = home; }
       if (ok.indexOf(location.hostname) < 0) location.replace(home);
     })();
@@ -102,7 +102,7 @@
   <script src="index.js"></script>
   <script>
     "use strict";
-    var GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2134224,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+    var GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2134240,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
     var GODOT_THREADS_ENABLED = false;
     var canvas = document.getElementById("canvas");
     var frame = document.getElementById("frame");
