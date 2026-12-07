@@ -7,6 +7,13 @@
   <meta name="description" content="TUESDAY by Orbit Cursed Studio: a 2D psychological horror game about one office week that won't end.">
   <title>TUESDAY · Orbit Cursed Studio</title>
   <script>
+    // Godot renames the tab to its project name when it starts; keep the studio title instead.
+    (function () {
+      var t = document.title, el = document.querySelector("title");
+      new MutationObserver(function () { if (document.title !== t) document.title = t; }).observe(el, { childList: true, characterData: true, subtree: true });
+    })();
+  </script>
+  <script>
     // Only runs on the studio's own site, never inside another site's frame.
     (function () {
       var ok = ["orbitcursedstudio.github.io", "localhost", "127.0.0.1"];
