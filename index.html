@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#07060f">
+  <meta name="description" content="TUESDAY by Orbit Cursed Studio: a 2D psychological horror game about one office week that won't end.">
+  <title>TUESDAY · Orbit Cursed Studio</title>
+  <script>
+    // Only runs on the studio's own site, never inside another site's frame.
+    (function () {
+      var ok = ["drspaeman.github.io", "localhost", "127.0.0.1"];
+      var home = "https://drspaeman.github.io/";
+      try { if (window.top !== window.self) { window.top.location.href = home; } } catch (e) { location.href = home; }
+      if (ok.indexOf(location.hostname) < 0) location.replace(home);
+    })();
+  </script>
+  <style>
+    :root { --bg: #07060f; --line: #2a2448; --text: #efe9ff; --dim: #8d87b0; --acc: #c23b3b; --paper: #d8d6cc; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+                 font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overscroll-behavior: none; }
+    /* starfield + purple glow behind the game (same look as the studio hub) */
+    body { position: fixed; inset: 0; display: flex; flex-direction: column;
+           background: radial-gradient(900px 500px at 50% 0%, #1c1238 0%, transparent 70%),
+                       radial-gradient(1px 1px at 12% 22%, #fff8 50%, transparent 51%),
+                       radial-gradient(1px 1px at 78% 14%, #fff6 50%, transparent 51%),
+                       radial-gradient(1px 1px at 33% 78%, #fff5 50%, transparent 51%),
+                       radial-gradient(1px 1px at 88% 66%, #fff7 50%, transparent 51%),
+                       radial-gradient(1px 1px at 54% 40%, #fff4 50%, transparent 51%),
+                       var(--bg); }
+
+    /* slim top bar */
+    #bar { flex: 0 0 auto; height: 44px; display: flex; align-items: center; justify-content: space-between;
+           padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+           margin-top: env(safe-area-inset-top); }
+    #bar a { color: var(--dim); text-decoration: none; font-weight: 700; font-size: 13px; letter-spacing: .5px; }
+    #bar a:hover { color: var(--text); }
+    #bar .title { font-weight: 900; letter-spacing: 4px; color: var(--acc); font-size: 13px; }
+    #fs { background: none; border: 1px solid var(--line); color: var(--dim); border-radius: 8px; padding: 6px 10px;
+          font: 700 12px system-ui, sans-serif; cursor: pointer; }
+    #fs:hover { color: var(--text); border-color: var(--acc); }
+
+    /* the game area: the game keeps its 16:9 shape and is as big as fits */
+    #stage { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center;
+             padding: 0 max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+    #frame { position: relative; border-radius: 10px; overflow: hidden; background: #000;
+             box-shadow: 0 0 0 1px var(--line), 0 20px 60px #000c, 0 0 80px #c23b3b1c; }
+    #canvas { display: block; width: 100%; height: 100%; background: #000; outline: none; touch-action: none; }
+    #frame:fullscreen { border-radius: 0; }
+    @media (max-width: 520px) { #bar .title { display: none; } #stage { padding-left: 6px; padding-right: 6px; } }
+    @media (max-height: 500px) { #bar { height: 30px; } #fs { padding: 3px 8px; } #stage { padding-bottom: max(6px, env(safe-area-inset-bottom)); } }
+
+    /* loading screen */
+    #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+               gap: 18px; background: radial-gradient(500px 260px at 50% 45%, #1a0d10, #050407 75%); transition: opacity .4s; }
+    #loading.done { opacity: 0; pointer-events: none; }
+    #loading h1 { margin: 0; font: 900 clamp(28px, 6vw, 56px) ui-monospace, Consolas, monospace; letter-spacing: 8px;
+                  color: var(--paper); text-shadow: 0 0 18px #c23b3b88; }
+    #track { width: min(360px, 70%); height: 8px; border-radius: 4px; background: #16121a; border: 1px solid #3a2a30; overflow: hidden; }
+    #fill { height: 100%; width: 0; background: linear-gradient(90deg, #7a1f1f, var(--acc)); box-shadow: 0 0 12px var(--acc); transition: width .2s; }
+    #pct { color: #9b998f; font-size: 13px; letter-spacing: 1px; }
+    #tip { color: #6e6a66; font-size: 12px; max-width: 80%; text-align: center; }
+    #err { display: none; color: #ffb3b3; background: #3a1016; border: 1px solid #c23b3b; border-radius: 8px; padding: 10px 14px; max-width: 85%; text-align: center; font-size: 13px; }
+
+    /* phones: the game needs a keyboard */
+    #phone { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 6;
+             background: #07060fe6; padding: 24px; text-align: center; }
+    #phone .box { max-width: 340px; border: 1px solid var(--line); border-radius: 14px; padding: 20px; background: #120e24; }
+    #phone h2 { margin: 0 0 8px; color: var(--acc); font-size: 20px; }
+    #phone p { margin: 0 0 14px; color: var(--dim); }
+    #phone button { border: 0; border-radius: 10px; padding: 12px 16px; font: 800 14px system-ui, sans-serif; cursor: pointer;
+                    background: var(--acc); color: #fff; width: 100%; margin-bottom: 8px; }
+    #phone a { color: var(--dim); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div id="bar">
+    <a href="../" title="Back to all games">← Orbit Cursed Studio</a>
+    <span class="title">TUESDAY</span>
+    <button id="fs" type="button" title="Fullscreen">⛶ Fullscreen</button>
+  </div>
+  <div id="stage">
+    <div id="frame">
+      <canvas id="canvas" tabindex="-1">Your browser does not support the canvas tag.</canvas>
+      <div id="loading">
+        <h1>TUESDAY</h1>
+        <div id="track"><div id="fill"></div></div>
+        <div id="pct">Clocking in… 0%</div>
+        <div id="tip">Headphones recommended. Keep your head down and finish your tasks.</div>
+        <div id="err"></div>
+      </div>
+    </div>
+  </div>
+  <div id="phone"><div class="box">
+    <h2>Best on a computer</h2>
+    <p>TUESDAY is played with a keyboard. On a phone or tablet, connect a Bluetooth keyboard and turn the screen sideways.</p>
+    <button type="button" id="phoneGo">I have a keyboard</button>
+    <a href="../">← Back to games you can play by touch</a>
+  </div></div>
+
+  <script src="index.js"></script>
+  <script>
+    "use strict";
+    var GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2134224,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+    var GODOT_THREADS_ENABLED = false;
+    var canvas = document.getElementById("canvas");
+    var frame = document.getElementById("frame");
+    var stage = document.getElementById("stage");
+    var BASE_W = 640, BASE_H = 360; // the game's own pixel size; it scales up in whole steps
+
+    // Fit the frame to the largest 16:9 box, and give the game a sharp drawing size
+    // that is a whole multiple of 640x360 (the browser smooths it to the frame size).
+    function fit() {
+      var w, h;
+      if (document.fullscreenElement === frame) { w = innerWidth; h = innerHeight; }
+      else {
+        var cs = getComputedStyle(stage);
+        w = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        h = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      }
+      if (w / h > BASE_W / BASE_H) w = h * BASE_W / BASE_H; else h = w * BASE_H / BASE_W;
+      frame.style.width = Math.floor(w) + "px"; frame.style.height = Math.floor(h) + "px";
+      if (document.fullscreenElement === canvas) return; // the game's own fullscreen sizes itself
+      var k = Math.max(1, Math.min(6, Math.ceil(w * Math.min(window.devicePixelRatio || 1, 2) / BASE_W)));
+      if (canvas.width !== BASE_W * k) { canvas.width = BASE_W * k; canvas.height = BASE_H * k; }
+    }
+    addEventListener("resize", fit);
+    document.addEventListener("fullscreenchange", function () { setTimeout(fit, 50); });
+    fit();
+
+    // Fullscreen: the game frame (desktop + Android; iPhone Safari has no page fullscreen, so it hides).
+    var fsBtn = document.getElementById("fs");
+    fsBtn.onclick = function () {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (frame.requestFullscreen) frame.requestFullscreen().catch(function () {});
+      fsBtn.blur(); canvas.focus();
+    };
+    if (!frame.requestFullscreen) fsBtn.style.display = "none";
+
+    // Phones: say up front that the game needs a keyboard or controller.
+    var isPhone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && !matchMedia("(pointer: fine)").matches);
+    if (isPhone) {
+      document.getElementById("phone").style.display = "flex";
+      document.getElementById("phoneGo").onclick = function () { document.getElementById("phone").style.display = "none"; canvas.focus(); };
+    }
+
+    function fail(msg) {
+      var e = document.getElementById("err");
+      e.textContent = String(msg && msg.message ? msg.message : msg); // text only, never HTML
+      e.style.display = "block";
+      document.getElementById("pct").textContent = "The office wouldn't open.";
+    }
+
+    var engine = new Engine(GODOT_CONFIG);
+    var missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+    if (missing.length) fail("Your browser is missing: " + missing.join(", ") + ". Try an up-to-date Chrome, Edge or Firefox.");
+    else {
+      var fill = document.getElementById("fill"), pct = document.getElementById("pct");
+      engine.startGame({
+        canvas: canvas,
+        onProgress: function (cur, total) {
+          if (cur > 0 && total > 0) { var p = Math.min(1, cur / total); fill.style.width = (100 * p) + "%"; pct.textContent = "Clocking in… " + Math.round(100 * p) + "%"; }
+        },
+        // Quit in the game's menus: back to the studio's games instead of a frozen screen.
+        onExit: function () { location.href = "../"; },
+      }).then(function () {
+        document.getElementById("loading").classList.add("done");
+        fit(); canvas.focus();
+      }, fail);
+    }
+    // clicking the game gives it the keyboard
+    frame.addEventListener("pointerdown", function () { canvas.focus(); });
+  </script>
+</body>
+</html>
+
