@@ -3,3 +3,6 @@ Copyright (c) 2026 Orbit Cursed Studio. All rights reserved.
 This repository is public so the game can be viewed and played. No license is granted to copy,
 modify, redistribute, re-host, or sell this game or any part of it (code, design, text, sounds)
 without prior written permission from the copyright holder.
+
+Third-party components (game engine runtime files, fonts and libraries) are not ours: they stay under
+their own licenses, listed in each game's THIRD-PARTY-NOTICES.txt.

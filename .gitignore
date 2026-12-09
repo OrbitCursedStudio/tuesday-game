@@ -3,3 +3,5 @@
 *.pem
 *secret*
 *token*
+# Godot's default boot splash (Godot logo); unused: boot splash image is off (legal audit 2026-12-09)
+index.png
